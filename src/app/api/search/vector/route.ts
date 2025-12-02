@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
         // If product doesn't have embedding, generate one
         let embedding: number[];
         if (product.embedding) {
-          embedding = JSON.parse(product.embedding);
+          // mysql2 automatically parses JSON columns, so embedding is already an array
+          embedding = Array.isArray(product.embedding) ? product.embedding : JSON.parse(product.embedding);
         } else {
           // Generate embedding on-the-fly for demo purposes
           const text = `${product.name} ${product.description} ${product.category}`;

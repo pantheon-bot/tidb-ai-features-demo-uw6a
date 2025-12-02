@@ -25,11 +25,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Step 1: Full-text search on documents
-    const [fullTextResults] = await pool.query<any[]>(
-      'SELECT * FROM documents WHERE MATCH(content) AGAINST (?)',
-      [query]
-    );
+    // Step 1: Keyword search on documents (using LIKE since full-text search is not available in TiDB Cloud Serverless)
+    // Split query into keywords and search in title and content
+    const keywords = query.toLowerCase().split(' ').filter(k => k.length > 2);
+
+    let fullTextResults: any[] = [];
+    if (keywords.length > 0) {
+      // Build LIKE conditions for each keyword
+      const likeConditions = keywords
+        .map(() => '(LOWER(title) LIKE ? OR LOWER(content) LIKE ?)')
+        .join(' OR ');
+      const likeParams = keywords.flatMap(k => [`%${k}%`, `%${k}%`]);
+
+      const [results] = await pool.query<any[]>(
+        `SELECT * FROM documents WHERE ${likeConditions}`,
+        likeParams
+      );
+      fullTextResults = results;
+    }
 
     // Step 2: Generate embedding for semantic search
     const queryEmbedding = await generateEmbedding(query);
@@ -43,7 +56,8 @@ export async function POST(request: NextRequest) {
         // Generate or retrieve embedding
         let embedding: number[];
         if (doc.embedding) {
-          embedding = JSON.parse(doc.embedding);
+          // mysql2 automatically parses JSON columns, so embedding is already an array
+          embedding = Array.isArray(doc.embedding) ? doc.embedding : JSON.parse(doc.embedding);
         } else {
           // Generate embedding on-the-fly
           const text = `${doc.title} ${doc.content}`;
@@ -75,12 +89,15 @@ export async function POST(request: NextRequest) {
       // Hybrid score: weighted combination (60% semantic, 40% full-text)
       const hybridScore = semanticScore * 0.6 + fullTextScore * 0.4;
 
+      // mysql2 automatically parses JSON columns
+      const parsedTags = Array.isArray(doc.tags) ? doc.tags : [];
+
       return {
         id: doc.id,
         title: doc.title,
         content: doc.content,
         doc_type: doc.doc_type,
-        tags: doc.tags ? JSON.parse(doc.tags) : [],
+        tags: parsedTags,
         scores: {
           hybrid: hybridScore,
           semantic: semanticScore,

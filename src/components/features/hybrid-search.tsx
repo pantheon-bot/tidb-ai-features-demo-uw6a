@@ -62,7 +62,7 @@ export function HybridSearch() {
           Hybrid Search - Knowledge Base
         </CardTitle>
         <CardDescription>
-          Combines full-text search with vector similarity. Try keywords like &quot;HTAP&quot; or concepts like &quot;cost optimization&quot;.
+          Combines keyword search with vector similarity. Try keywords like &quot;HTAP&quot; or concepts like &quot;cost optimization&quot;.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -34,8 +34,9 @@ CREATE TABLE IF NOT EXISTS documents (
   embedding JSON, -- Vector embedding for semantic search
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  INDEX idx_doc_type (doc_type),
-  FULLTEXT INDEX idx_content_fulltext (content)
+  INDEX idx_doc_type (doc_type)
+  -- Note: FULLTEXT index removed - not supported in TiDB Cloud Serverless
+  -- Using LIKE-based keyword search instead
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Customers table for OLTP + OLAP demo
